@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grok Videos</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#000; font-family:system-ui,sans-serif; padding-top:120px; }
+    
+    .header {
+      position:fixed;
+      top:0;
+      left:0;
+      right:0;
+      background:#111;
+      border-bottom:1px solid #333;
+      padding:1.5rem;
+      z-index:1000;
+    }
+    .header h1 {
+      color:white;
+      font-size:1.5rem;
+      font-weight:400;
+      text-align:center;
+      margin-bottom:1rem;
+    }
+    .controls {
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:1rem;
+      color:white;
+    }
+    .controls label {
+      font-size:0.9rem;
+    }
+    .controls input[type="range"] {
+      width:200px;
+      height:6px;
+      -webkit-appearance:none;
+      appearance:none;
+      background:#333;
+      border-radius:3px;
+      outline:none;
+    }
+    .controls input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance:none;
+      appearance:none;
+      width:18px;
+      height:18px;
+      background:white;
+      border-radius:50%;
+      cursor:pointer;
+    }
+    .controls input[type="range"]::-moz-range-thumb {
+      width:18px;
+      height:18px;
+      background:white;
+      border-radius:50%;
+      cursor:pointer;
+      border:none;
+    }
+    .controls .value {
+      font-weight:bold;
+      min-width:45px;
+    }
+    .gallery {
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));
+      gap:1rem;
+      padding:1rem;
+      max-width:1400px;
+      margin:0 auto;
+      transition:grid-template-columns 0.3s ease;
+    }
+    .video-card {
+      border-radius:12px;
+      overflow:hidden;
+      position:relative;
+      background:#111;
+    }
+    .video-card video {
+      width:100%;
+      aspect-ratio: 8/11;
+      object-fit:cover;
+      display:block;
+      background:#111;
+    }
+    .error-msg {
+      position:absolute;
+      top:50%;
+      left:50%;
+      transform:translate(-50%,-50%);
+      color:#ff4444;
+      padding:1rem;
+      text-align:center;
+      font-size:0.85rem;
+      display:none;
+    }
+    .video-card.error .error-msg {
+      display:block;
+    }
+    @media (max-width:600px) { 
+      .gallery { grid-template-columns:1fr; } 
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Blank Slate Imagination (no prompt imagination in negative space).</h1>
+    <div class="controls">
+      <label for="sizeSlider">Video Size:</label>
+      <input type="range" id="sizeSlider" min="30" max="100" value="100" step="5">
+      <span class="value" id="sizeValue">100%</span>
+    </div>
+  </div>
+
+  <section class="gallery" id="gallery"></section>
+
+  <script>
+    const videos = [
+      'videos/grok-video-730379e4-58ab-40aa-b72b-4a0ed461b2e0.mp4',
+      'videos/grok-video-0d745e56-fdeb-4647-bd9f-b6c975455a5a.mp4',
+      'videos/grok-video-853ff523-3c9e-4d4b-aa71-0b0fe81fb04a.mp4',
+      'videos/grok-video-409a4129-898a-47d6-87f4-5031211fea80.mp4',
+      'videos/grok-video-406adcd4-5f49-444f-822b-8123286804e4.mp4',
+      'videos/grok-video-f59aade5-a3de-4dc8-a4d7-6eb6984ed854.mp4',
+      'videos/grok-video-ecffa5af-9934-4117-b286-ac8230141d00.mp4',
+      'videos/grok-video-6a1522e7-e9f4-4849-b3b9-6442a9b0ec58.mp4',
+      'videos/grok-video-fd92bf97-befb-4af1-9a8f-2d2f975dd59a.mp4',
+      'videos/ggrok-video-9c3be3de-f9e3-4a08-9640-ac2832c3652e.mp4',
+      'videos/grok-video-81fd2f35-d5b8-45b6-8ddb-2b518551b880.mp4',
+      'videos/grok-video-5613d51f-21a9-43be-90d2-bf5d621292ef.mp4',
+      'videos/grok-video-ca1bd134-9778-4fc7-8fe0-9db4a0b38abb.mp4',
+      'videos/grok-video-013efcdb-9332-4e15-8247-4ca1f41fe4e1.mp4',
+      'videos/grok-video-5e7e9507-adb2-4dc7-a4e3-2cf7c6919398.mp4',
+      'videos/grok-video-e70d4c3e-4d1f-4388-8da7-e77310545fea.mp4',
+      'videos/grok-video-540e6be6-e48b-48bf-b163-c1875ba74659.mp4',
+      'videos/grok-video-0f66c9f0-070b-428b-b925-7b7a8f2b284a.mp4',
+      'videos/grok-video-c7f14bc8-3e87-496f-9d2c-ebd670a2f3a3.mp4',
+      'videos/grok-video-389df46c-3cef-47d7-b6a3-16021b9ed16e.mp4',
+      'videos/grok-video-75b351e1-e94e-4f65-8bc8-465ac32c01ef.mp4',
+      'videos/grok-video-3fc7060c-9bc5-438a-b7ea-58386604aedd.mp4',
+      'videos/grok-video-c2097313-ee2b-45a2-9129-59d4d3b6ccb2.mp4',
+    ];
+
+    const gallery = document.getElementById('gallery');
+    const sizeSlider = document.getElementById('sizeSlider');
+    const sizeValue = document.getElementById('sizeValue');
+
+    // Update video sizes by changing grid column width
+    sizeSlider.addEventListener('input', (e) => {
+      const size = e.target.value;
+      const minSize = Math.floor(280 * (size / 100));
+      sizeValue.textContent = size + '%';
+      gallery.style.gridTemplateColumns = `repeat(auto-fit, minmax(${minSize}px, 1fr))`;
+    });
+
+    videos.forEach((src, index) => {
+      const card = document.createElement('div');
+      card.className = 'video-card';
+      
+      const video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('playsinline', '');
+      video.preload = 'auto';
+      
+      const errorMsg = document.createElement('div');
+      errorMsg.className = 'error-msg';
+      errorMsg.textContent = `Failed to load: ${src}`;
+      
+      video.addEventListener('loadeddata', () => {
+        video.play().catch(err => {
+          console.error(`Autoplay failed for ${src}:`, err);
+        });
+      });
+      
+      video.addEventListener('error', () => {
+        card.classList.add('error');
+        console.error(`Failed to load video: ${src}`);
+      });
+      
+      video.src = src;
+      
+      card.appendChild(video);
+      card.appendChild(errorMsg);
+      gallery.appendChild(card);
+    });
+
+    // Fallback: attempt to play all videos after page interaction
+    let played = false;
+    const playAll = () => {
+      if (played) return;
+      played = true;
+      document.querySelectorAll('video').forEach(v => {
+        v.play().catch(() => {});
+      });
+    };
+    
+    document.addEventListener('click', playAll, { once: true });
+    document.addEventListener('touchstart', playAll, { once: true });
+    
+    // Final attempt after everything loads
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.querySelectorAll('video').forEach(v => {
+          v.play().catch(() => {});
+        });
+      }, 500);
+    });
+  </script>
+</body>
+</html>
